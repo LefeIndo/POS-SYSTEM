@@ -3,12 +3,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-/**
- * Point of Sale (POS) System - Console CRUD application using Java + SQLite (JDBC).
- *
- * CRUD     : Products (add, view/search, update, delete)
- * Computation (checkout): line subtotals, discount, VAT, grand total, change.
- */
 public class PosSystem {
 
     private static final String DB_URL = "jdbc:sqlite:pos.db";
@@ -16,7 +10,6 @@ public class PosSystem {
 
     private static final Scanner sc = new Scanner(System.in);
 
-    /** One line in the shopping cart. */
     private static class CartItem {
         int productId;
         String name;
@@ -33,7 +26,7 @@ public class PosSystem {
         double subtotal() { return round2(price * qty); }
     }
 
-    // ---------------------------------------------------------------- main
+    //main
     public static void main(String[] args) {
         try (Connection con = DriverManager.getConnection(DB_URL)) {
             createTables(con);
@@ -60,7 +53,7 @@ public class PosSystem {
         }
     }
 
-    // ---------------------------------------------------------------- setup
+    //setup
     private static void createTables(Connection con) throws SQLException {
         try (Statement st = con.createStatement()) {
             st.execute("CREATE TABLE IF NOT EXISTS products ("
@@ -104,7 +97,7 @@ public class PosSystem {
         System.out.println("-------------------------------------");
     }
 
-    // ---------------------------------------------------------------- CREATE
+    //Create
     private static void addProduct(Connection con) {
         System.out.println("--- Add Product ---");
         String name = readNonEmpty("Product name: ");
@@ -123,7 +116,7 @@ public class PosSystem {
         }
     }
 
-    // ---------------------------------------------------------------- READ
+    //Products
     private static void viewProducts(Connection con) {
         System.out.println("--- All Products ---");
         try (Statement st = con.createStatement();
@@ -164,7 +157,7 @@ public class PosSystem {
         System.out.println(count == 0 ? "No records found." : count + " record(s) found.");
     }
 
-    // ---------------------------------------------------------------- UPDATE
+    //UPDATE
     private static void updateProduct(Connection con) {
         System.out.println("--- Update Product ---");
         int id = readInt("Enter product ID to update: ", 1, Integer.MAX_VALUE);
@@ -219,7 +212,7 @@ public class PosSystem {
         }
     }
 
-    // ---------------------------------------------------------------- DELETE
+    //DELETE
     private static void deleteProduct(Connection con) {
         System.out.println("--- Delete Product ---");
         int id = readInt("Enter product ID to delete: ", 1, Integer.MAX_VALUE);
@@ -237,12 +230,12 @@ public class PosSystem {
         }
     }
 
-    // ---------------------------------------------------------------- CHECKOUT (computation)
+    //CHECKOUT (computation)
     private static void newSale(Connection con) {
         System.out.println("--- New Sale ---");
         List<CartItem> cart = new ArrayList<>();
 
-        // 1. Build the cart
+        // Buying
         while (true) {
             String in = readOptional("Enter product ID (or press ENTER to finish): ");
             if (in.isEmpty()) break;
@@ -296,12 +289,12 @@ public class PosSystem {
             return;
         }
 
-        // 2. Computation: subtotal -> discount -> VAT -> total
+        // Computation: subtotal -> discount -> VAT -> total
         double subtotal = 0;
         for (CartItem c : cart) subtotal += c.subtotal();
         subtotal = round2(subtotal);
 
-        double discountPct = readDouble("Discount percent (0 for none): ", 0, 100);
+        double discountPct = readDouble("Discount percent: ", 0, 100);
         double discount = round2(subtotal * discountPct / 100.0);
         double afterDiscount = round2(subtotal - discount);
         double vat = round2(afterDiscount * VAT_RATE);
@@ -309,7 +302,7 @@ public class PosSystem {
 
         System.out.printf("%nAmount due: %.2f%n", total);
 
-        // 3. Payment & change
+        // Payment & change
         double payment;
         while (true) {
             payment = readDouble("Cash received: ", 0, 100_000_000);
@@ -318,7 +311,7 @@ public class PosSystem {
         }
         double change = round2(payment - total);
 
-        // 4. Save the sale and deduct stock in a single transaction
+        // stock update after sale
         int saleId;
         try {
             con.setAutoCommit(false);
@@ -369,7 +362,7 @@ public class PosSystem {
         // 5. Receipt
         System.out.println("\n[SUCCESS] Sale completed.");
         System.out.println("=====================================");
-        System.out.println("            SALES RECEIPT");
+        System.out.println("               RESIBO");
         System.out.println("            Sale #" + saleId);
         System.out.println("=====================================");
         System.out.printf("%-18s %5s %8s %9s%n", "Item", "Qty", "Price", "Amount");
@@ -386,7 +379,7 @@ public class PosSystem {
         System.out.println("=====================================");
     }
 
-    // ---------------------------------------------------------------- sales reports
+    //sales reports
     private static void viewSales(Connection con) {
         System.out.println("--- Sales History ---");
         String line = "+------+---------------------+------------+------------+";
@@ -465,7 +458,7 @@ public class PosSystem {
                 double v = Double.parseDouble(s);
                 if (v >= min && v <= max) return v;
             } catch (NumberFormatException ignored) { }
-            System.out.println("Invalid input. Enter a number from " + min + " to " + max + ".");
+            System.out.println("Invalid amount. Please pay up");
         }
     }
 
